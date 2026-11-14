@@ -13,13 +13,15 @@ def get_engine():
     if database_url.startswith("postgres://"):
         database_url = database_url.replace("postgres://", "postgresql://", 1)
         
-    # Nettoyage des paramètres non pris en charge par psycopg2
+    # Nettoyage des paramètres non pris en charge par psycopg2 (comme channel_binding)
     parsed_url = urlparse(database_url)
     query_params = parse_qs(parsed_url.query, keep_blank_values=True)
     
+    # Supprimer channel_binding s'il est présent
     if 'channel_binding' in query_params:
         del query_params['channel_binding']
         
+    # S'assurer que sslmode est bien défini à 'require' pour Neon
     if 'sslmode' not in query_params:
         query_params['sslmode'] = ['require']
         
@@ -33,9 +35,4 @@ def get_engine():
         parsed_url.fragment
     ))
     
-    # Création du moteur avec des options de reconnexion et de recyclage des connexions mortes
-    return create_engine(
-        clean_url,
-        pool_pre_ping=True,  # Teste la connexion avant de l'utiliser pour éviter les erreurs SSL fermées
-        pool_recycle=300     # Recycle les connexions toutes les 5 minutes
-    )
+    return create_engine(clean_url)
