@@ -4,7 +4,7 @@ import os
 import re
 import calendar
 
-# Résolution du chemin racine du projet (PROJET_MS)
+# Résolution du chemin racine du projet
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 
 import streamlit as st
@@ -39,9 +39,18 @@ Tables PostgreSQL Mutuelle SAHI :
 """
 
 # ---------------------------------------------------------
-# 2. Configuration Groq Sécurisée
+# 2. Configuration Groq Sécurisée (Robuste st.secrets)
 # ---------------------------------------------------------
-api_key = st.secrets.get("GROQ_API_KEY") or os.getenv("GROQ_API_KEY")
+api_key = None
+try:
+    if "GROQ_API_KEY" in st.secrets:
+        api_key = st.secrets["GROQ_API_KEY"]
+except Exception:
+    pass
+
+if not api_key:
+    api_key = os.getenv("GROQ_API_KEY")
+
 client = Groq(api_key=api_key) if (GROQ_AVAILABLE and api_key) else None
 
 @st.cache_data(ttl=1800)
@@ -95,15 +104,17 @@ def parse_date_filters(question: str):
     return None, None, "global"
 
 def run_hybrid_engine(user_question: str, chat_history: list):
+    if not client:
+        return "⚠️ La clé API Groq n'est pas configurée ou détectée dans les secrets Streamlit.", None, None
+
     q = user_question.lower()
     start_date, end_date, period_label = parse_date_filters(q)
     
     try:
-        # 1. Gestion élargie des cotisations (mois spécifique ou global)
+        # 1. Gestion élargie des cotisations
         if any(k in q for k in ["cotisation", "cotiser", "recette", "perçu"]):
             where_clause = ""
             if start_date:
-                # On filtre sur la date de reçu ou le mois couvert selon la présence de la date
                 where_clause = f"WHERE daterecucotisation >= '{start_date}' AND daterecucotisation <= '{end_date}'"
             
             sql = f"""
@@ -120,7 +131,7 @@ def run_hybrid_engine(user_question: str, chat_history: list):
             msg = f"💰 **Total des Cotisations ({period_label}) :**\n\n- **Montant total :** **{tot:,.0f} Ar**\n- **Nombre de paiements :** `{recus:,}`".replace(',', ' ')
             return msg, df, sql
 
-        # 2. Dépenses / Remboursements sur une période précise
+        # 2. Dépenses / Remboursements
         elif ("depens" in q or "rembours" in q or "sinistre" in q) and start_date:
             sql = f"""
             SELECT 
@@ -153,7 +164,7 @@ def run_hybrid_engine(user_question: str, chat_history: list):
             df = execute_sql_safely(sql)
             return "📍 **Analyse par zone :**", df, sql
 
-        # 5. Pour toutes les autres questions : Génération IA sécurisée avec Llama
+        # 5. Génération IA sécurisée avec Llama
         if client and ACTIVE_MODEL:
             recent_history = chat_history[-4:] if len(chat_history) > 4 else chat_history
             history_str = "\n".join([f"{m['role']}: {m['content']}" for m in recent_history])
