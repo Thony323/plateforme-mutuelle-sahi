@@ -14,6 +14,7 @@ pages = [
     st.Page("pages/sante.py", title="Analyse Santé", icon="🏥"),
     st.Page("pages/finance.py", title="Analyse Financière", icon="💰"),
     st.Page("pages/risques.py", title="Gestion des Risques", icon="⚠️"),
+    st.Page("pages/previsions.py", title="Prévisions", icon="📈"),
     st.Page("assistant/chatbot.py", title="Assistant Virtuel / Chatbot", icon="🤖"),
 ]
 
