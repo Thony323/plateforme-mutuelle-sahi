@@ -50,14 +50,6 @@ st.markdown(f"""
     html, body, [class*="css"] {{
         font-family: 'Inter', sans-serif;
     }}
-
-    /* Masquer la barre supérieure Streamlit (Deploy, etc.) */
-    header[data-testid="stHeader"] {{
-        display: none !important;
-    }}
-    .stAppDeployButton {{
-        display: none !important;
-    }}
     
     .main {{
         background-color: {COLOR_BG_LIGHT};
@@ -65,7 +57,7 @@ st.markdown(f"""
     }}
 
     .block-container {{
-        padding-top: 0.8rem !important;
+        padding-top: 1rem !important;
         padding-bottom: 1rem !important;
     }}
     
